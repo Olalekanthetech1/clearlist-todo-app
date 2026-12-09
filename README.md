@@ -5,7 +5,7 @@ ClearList is a responsive, full-stack To-Do List web application with user accou
 ## What Was Built
 
 - **Authentication & Route Protection**
-  - Email and password registration (`/signup`) and sign-in (`/login`), inline password reset (`sendPasswordResetEmail`), and optional Google Sign-In (`signInWithPopup`).
+  - Email and password registration (`/signup`) and sign-in (`/login`), inline password reset (`sendPasswordResetEmail`), and social sign-in with Google and GitHub (`signInWithPopup`).
   - Persistent sessions across browser refreshes via Firebase Auth (`browserLocalPersistence`) and explicit sign-out.
   - Protected application routes (`/` and `/lists/:listId`) that redirect signed-out visitors to `/login`.
   - Clear inline validation and authentication error messages for empty fields, malformed emails, short passwords, wrong credentials, and duplicate accounts.

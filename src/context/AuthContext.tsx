@@ -25,6 +25,7 @@ interface AuthContextValue {
   signUp: (email: string, password: string) => Promise<void>;
   logIn: (email: string, password: string) => Promise<void>;
   logInWithGoogle: () => Promise<void>;
+  logInWithGitHub: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   logOut: () => Promise<void>;
 }
@@ -57,6 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithPopup(auth, provider);
   }, []);
 
+  const logInWithGitHub = useCallback(async () => {
+    const { GithubAuthProvider } = await import('firebase/auth');
+    const provider = new GithubAuthProvider();
+    await signInWithPopup(auth, provider);
+  }, []);
+
   const sendPasswordReset = useCallback(async (email: string) => {
     await sendPasswordResetEmail(auth, email.trim());
   }, []);
@@ -72,10 +79,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       logIn,
       logInWithGoogle,
+      logInWithGitHub,
       sendPasswordReset,
       logOut,
     }),
-    [user, authReady, signUp, logIn, logInWithGoogle, sendPasswordReset, logOut]
+    [
+      user,
+      authReady,
+      signUp,
+      logIn,
+      logInWithGoogle,
+      logInWithGitHub,
+      sendPasswordReset,
+      logOut,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
