@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { type ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -11,9 +11,16 @@ import {
   Routes,
   useLocation,
 } from 'react-router-dom';
-import { AuthPage } from './components/AuthPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { WorkspacePage } from './components/WorkspacePage';
+
+const AuthPage = lazy(() =>
+  import('./components/AuthPage').then((module) => ({ default: module.AuthPage }))
+);
+const WorkspacePage = lazy(() =>
+  import('./components/WorkspacePage').then((module) => ({
+    default: module.WorkspacePage,
+  }))
+);
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 
@@ -68,7 +75,8 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <BrowserRouter>
-            <Routes>
+            <Suspense fallback={<AuthLoadingScreen />}>
+              <Routes>
               <Route
                 path="/login"
                 element={
@@ -102,7 +110,8 @@ export default function App() {
                 }
               />
               <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+              </Routes>
+            </Suspense>
           </BrowserRouter>
         </AuthProvider>
       </ThemeProvider>

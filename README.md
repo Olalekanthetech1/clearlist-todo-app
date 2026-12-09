@@ -40,7 +40,7 @@ ClearList is a responsive, full-stack To-Do List web application with user accou
 
 ### 1. Prerequisites
 
-- Node.js 22+ (`>=22.18.0` for native `node server.ts` execution)
+- Node.js 24 LTS (`.node-version` pins `24` for CI/Render; Node `>=22.18.0` also works locally)
 - A Firebase project with **Cloud Firestore** and **Firebase Authentication** enabled
 
 ### 2. Enable Email/Password Sign-In in Firebase Console
@@ -81,7 +81,7 @@ npm run build
 3. **Deploy on Render** (choose either option):
    - **Option A — Blueprint (`render.yaml`):** In the [Render Dashboard](https://dashboard.render.com/), click **New + → Blueprint**, connect your GitHub repository, and apply `render.yaml`.
    - **Option B — Manual Web Service:** Click **New + → Web Service**, connect your GitHub repository, and configure:
-     - **Runtime:** `Node` (`.node-version` and `package.json` `engines` pin Node 22)
+     - **Runtime:** `Node` (`.node-version` pins Node 24) or `Docker` (`Dockerfile` uses `node:24-slim`)
      - **Build Command:** `npm install --include=dev && npm run build`
      - **Start Command:** `npm start`
      - **Health Check Path:** `/api/health`
