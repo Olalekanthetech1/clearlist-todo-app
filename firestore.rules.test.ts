@@ -49,7 +49,7 @@ test('firestore.rules enforces schema keys, dueDate bounds, immutability, timest
   );
   assert.match(
     rulesSource,
-    /data\.keys\(\)\.hasOnly\(\['ownerId',\s*'listId',\s*'text',\s*'completed',\s*'dueDate',\s*'createdAt',\s*'updatedAt'\]\)/
+    /data\.keys\(\)\.hasOnly\(\['ownerId',\s*'listId',\s*'text',\s*'completed',\s*'dueDate',\s*'order',\s*'createdAt',\s*'updatedAt'\]\)/
   );
 
   // Immutable fields & server timestamps
@@ -83,6 +83,10 @@ test('firestore.rules enforces schema keys, dueDate bounds, immutability, timest
   assert.match(
     rulesSource,
     /incoming\(\)\.diff\(existing\(\)\)\.affectedKeys\(\)\.hasOnly\(\['completed',\s*'updatedAt'\]\)/
+  );
+  assert.match(
+    rulesSource,
+    /incoming\(\)\.diff\(existing\(\)\)\.affectedKeys\(\)\.hasOnly\(\['order',\s*'updatedAt'\]\)/
   );
 });
 

@@ -7,7 +7,7 @@
    - A `TodoItem` can only be created if its parent `TodoList` exists and belongs to `request.auth.uid`.
    - `ownerId`, `listId`, and `createdAt` are immutable after creation.
    - `createdAt` (on create) and `updatedAt` (on create and update) must strictly equal server `request.time`.
-   - `name` (1–100 non-whitespace chars), `text` (1–500 non-whitespace chars), `openCount` (integer 0–10000), optional `dueDate` (`null` or `YYYY-MM-DD`), and document IDs (`^[a-zA-Z0-9_-]+$`, 1–128 chars) are strictly bounded.
+   - `name` (1–100 non-whitespace chars), `text` (1–500 non-whitespace chars), `openCount` (integer 0–10000), optional `dueDate` (`null` or `YYYY-MM-DD`), optional `order` (integer 0–100000), and document IDs (`^[a-zA-Z0-9_-]+$`, 1–128 chars) are strictly bounded.
 4. **No Shadow Fields**: Strict `keys().hasAll(...)` and `keys().hasOnly(...)` on all writes, plus `affectedKeys().hasOnly(...)` on every update action.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads

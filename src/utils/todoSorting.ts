@@ -47,6 +47,9 @@ export function partitionAndSortItems(items: TodoItem[]): {
   }
 
   openItems.sort((a, b) => {
+    if (a.order !== b.order) {
+      return a.order - b.order;
+    }
     if (a.createdAtMs !== b.createdAtMs) {
       return a.createdAtMs - b.createdAtMs;
     }
@@ -162,6 +165,26 @@ export function formatDueDateLabel(
     return `${monthName} ${dayNum}, ${yearStr}`;
   }
   return `${monthName} ${dayNum}`;
+}
+
+export function reorderArray<T>(
+  list: readonly T[],
+  startIndex: number,
+  endIndex: number
+): T[] {
+  if (
+    startIndex < 0 ||
+    startIndex >= list.length ||
+    endIndex < 0 ||
+    endIndex >= list.length ||
+    startIndex === endIndex
+  ) {
+    return [...list];
+  }
+  const result = [...list];
+  const [removed] = result.splice(startIndex, 1);
+  result.splice(endIndex, 0, removed);
+  return result;
 }
 
 export function chunkArray<T>(items: readonly T[], chunkSize: number): T[][] {

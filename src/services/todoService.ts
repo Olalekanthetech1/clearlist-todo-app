@@ -140,6 +140,10 @@ export function subscribeToItems(
           text: String(data.text ?? ''),
           completed: Boolean(data.completed),
           dueDate: dueDateCheck.valid ? dueDateCheck.value : null,
+          order:
+            typeof data.order === 'number' && Number.isFinite(data.order)
+              ? Math.max(0, Math.trunc(data.order))
+              : 0,
           createdAtMs: timestampToMs(data.createdAt),
           updatedAtMs: timestampToMs(data.updatedAt),
         };
@@ -245,7 +249,8 @@ export async function deleteList(listId: string): Promise<void> {
 export async function createItem(
   listId: string,
   rawText: string,
-  rawDueDate: string | null = null
+  rawDueDate: string | null = null,
+  targetOrder: number = 0
 ): Promise<string> {
   const uid = requireAuthenticatedUid();
   const validation = validateItemText(rawText);
@@ -257,6 +262,11 @@ export async function createItem(
   if (!dueDateValidation.valid) {
     throw new Error(dueDateValidation.error ?? 'Invalid due date.');
   }
+
+  const safeOrder =
+    Number.isFinite(targetOrder) && targetOrder >= 0
+      ? Math.min(100000, Math.trunc(targetOrder))
+      : 0;
 
   const listPath = buildUserScopedListPath(uid, listId);
   const itemsPath = buildUserScopedItemPath(uid, listId);
@@ -271,6 +281,7 @@ export async function createItem(
       text: validation.value,
       completed: false,
       dueDate: dueDateValidation.value,
+      order: safeOrder,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -282,6 +293,36 @@ export async function createItem(
     return itemRef.id;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, itemPath);
+  }
+}
+
+export async function reorderItems(
+  listId: string,
+  orderedItems: { id: string; order: number }[]
+): Promise<void> {
+  const uid = requireAuthenticatedUid();
+  if (orderedItems.length === 0) return;
+
+  const chunks = chunkArray(orderedItems, DELETE_BATCH_CHUNK);
+  for (const chunk of chunks) {
+    const batch = writeBatch(db);
+    for (const { id: itemId, order: nextOrder } of chunk) {
+      const safeOrder = Math.max(0, Math.min(100000, Math.trunc(nextOrder)));
+      const itemPath = buildUserScopedItemPath(uid, listId, itemId);
+      batch.update(doc(db, itemPath), {
+        order: safeOrder,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(
+        err,
+        OperationType.UPDATE,
+        buildUserScopedItemPath(uid, listId)
+      );
+    }
   }
 }
 

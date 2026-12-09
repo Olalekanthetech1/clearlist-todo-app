@@ -23,6 +23,7 @@ export interface TodoItem {
   text: string;
   completed: boolean;
   dueDate: string | null;
+  order: number;
   createdAtMs: number;
   updatedAtMs: number;
 }

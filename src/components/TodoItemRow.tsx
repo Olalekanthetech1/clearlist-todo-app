@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type DragEvent } from 'react';
 import {
   AlertTriangle,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronUp,
+  GripVertical,
   Pencil,
   Trash2,
   X,
@@ -17,6 +20,18 @@ import { validateDueDate, validateItemText } from '../utils/validation';
 interface TodoItemRowProps {
   item: TodoItem;
   todayIso: string;
+  index: number;
+  totalCount: number;
+  canReorder: boolean;
+  isDragging?: boolean;
+  isDragOver?: boolean;
+  onDragStart?: (event: DragEvent<HTMLLIElement>) => void;
+  onDragOver?: (event: DragEvent<HTMLLIElement>) => void;
+  onDragLeave?: (event: DragEvent<HTMLLIElement>) => void;
+  onDrop?: (event: DragEvent<HTMLLIElement>) => void;
+  onDragEnd?: (event: DragEvent<HTMLLIElement>) => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
   onToggle: (item: TodoItem) => Promise<void>;
   onEdit: (
     itemId: string,
@@ -29,6 +44,18 @@ interface TodoItemRowProps {
 export function TodoItemRow({
   item,
   todayIso,
+  index,
+  totalCount,
+  canReorder,
+  isDragging = false,
+  isDragOver = false,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
+  onMoveUp,
+  onMoveDown,
   onToggle,
   onEdit,
   onDelete,
@@ -206,15 +233,55 @@ export function TodoItemRow({
       data-testid={`todo-item-${item.id}`}
       data-completed={item.completed ? 'true' : 'false'}
       data-due-status={dueStatus}
-      className={`group px-4 py-3 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 last:border-b-0 transition-colors ${
-        item.completed
-          ? 'bg-slate-50/70 dark:bg-slate-900/50'
-          : isOverdue
-            ? 'bg-red-50/40 dark:bg-red-950/20 hover:bg-red-50/60 dark:hover:bg-red-950/30'
-            : 'bg-white dark:bg-slate-900 hover:bg-slate-50/60 dark:hover:bg-slate-800/50'
+      draggable={canReorder && !item.completed && !busy}
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
+      aria-roledescription={
+        canReorder && !item.completed ? 'reorderable task' : undefined
+      }
+      className={`group px-4 py-3 flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 last:border-b-0 transition-all duration-150 ${
+        isDragging
+          ? 'opacity-40 border-dashed border-blue-400 bg-blue-50/30 dark:bg-blue-950/20'
+          : isDragOver
+            ? 'border-t-2 border-t-blue-600 dark:border-t-blue-400 bg-blue-50/20 dark:bg-blue-950/20'
+            : item.completed
+              ? 'bg-slate-50/70 dark:bg-slate-900/50'
+              : isOverdue
+                ? 'bg-red-50/40 dark:bg-red-950/20 hover:bg-red-50/60 dark:hover:bg-red-950/30'
+                : 'bg-white dark:bg-slate-900 hover:bg-slate-50/60 dark:hover:bg-slate-800/50'
       }`}
     >
-      <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+      <div className="flex items-start sm:items-center gap-2 sm:gap-3 min-w-0 flex-1">
+        {canReorder && !item.completed && (
+          <div
+            role="button"
+            tabIndex={0}
+            title="Drag to reorder or press Alt+Up / Alt+Down"
+            aria-label={`Reorder "${item.text}". Current position ${
+              index + 1
+            } of ${totalCount}. Press Alt+Up or Alt+Down to move.`}
+            onKeyDown={(e) => {
+              if ((e.altKey || e.metaKey) && e.key === 'ArrowUp' && onMoveUp) {
+                e.preventDefault();
+                onMoveUp();
+              } else if (
+                (e.altKey || e.metaKey) &&
+                e.key === 'ArrowDown' &&
+                onMoveDown
+              ) {
+                e.preventDefault();
+                onMoveDown();
+              }
+            }}
+            className="h-10 w-6 -ml-2 shrink-0 inline-flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-grab active:cursor-grabbing rounded focus-visible:outline-2 focus-visible:outline-blue-600 select-none"
+          >
+            <GripVertical className="h-4 w-4" aria-hidden="true" />
+          </div>
+        )}
+
         <button
           type="button"
           role="checkbox"
@@ -226,7 +293,9 @@ export function TodoItemRow({
           }
           onClick={handleToggle}
           disabled={busy}
-          className="h-11 w-11 -ml-2 shrink-0 inline-flex items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 disabled:opacity-60"
+          className={`h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 disabled:opacity-60 ${
+            canReorder && !item.completed ? '' : '-ml-2'
+          }`}
         >
           <span
             className={`h-5 w-5 rounded-md border flex items-center justify-center transition-colors ${
@@ -288,6 +357,31 @@ export function TodoItemRow({
       </div>
 
       <div className="flex items-center gap-1 shrink-0">
+        {canReorder && !item.completed && (
+          <div className="flex items-center gap-0.5 mr-0.5">
+            <button
+              type="button"
+              onClick={onMoveUp}
+              disabled={busy || index === 0}
+              aria-label={`Move "${item.text}" up`}
+              title="Move up"
+              className="h-9 w-8 inline-flex items-center justify-center rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-20 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-blue-600"
+            >
+              <ChevronUp className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={onMoveDown}
+              disabled={busy || index === totalCount - 1}
+              aria-label={`Move "${item.text}" down`}
+              title="Move down"
+              className="h-9 w-8 inline-flex items-center justify-center rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-20 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-blue-600"
+            >
+              <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
         <button
           type="button"
           onClick={() => {

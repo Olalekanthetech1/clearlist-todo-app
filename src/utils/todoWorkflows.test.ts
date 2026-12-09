@@ -24,6 +24,7 @@ import {
   formatDueDateLabel,
   getDueDateStatus,
   partitionAndSortItems,
+  reorderArray,
   sortLists,
 } from './todoSorting';
 import type { TodoItem, TodoList } from '../types/todo';
@@ -165,6 +166,7 @@ test('sortLists, partitionAndSortItems, and filterAndPartitionItems order and fi
       text: 'Done task',
       completed: true,
       dueDate: '2026-12-01',
+      order: 2,
       createdAtMs: 100,
       updatedAtMs: 300,
     },
@@ -175,6 +177,7 @@ test('sortLists, partitionAndSortItems, and filterAndPartitionItems order and fi
       text: 'Open task 1',
       completed: false,
       dueDate: '2026-12-08',
+      order: 0,
       createdAtMs: 50,
       updatedAtMs: 50,
     },
@@ -185,6 +188,7 @@ test('sortLists, partitionAndSortItems, and filterAndPartitionItems order and fi
       text: 'Open task 2',
       completed: false,
       dueDate: null,
+      order: 1,
       createdAtMs: 150,
       updatedAtMs: 150,
     },
@@ -201,6 +205,17 @@ test('sortLists, partitionAndSortItems, and filterAndPartitionItems order and fi
     ['i2']
   );
 
+  // If order is customized, order takes priority for open items
+  const reorderedItems = [
+    { ...items[1], order: 5 },
+    { ...items[2], order: 1 },
+  ];
+  const sortedReordered = partitionAndSortItems(reorderedItems);
+  assert.deepEqual(
+    sortedReordered.openItems.map((i) => i.id),
+    ['i3', 'i1']
+  );
+
   const openOnly = filterAndPartitionItems(items, 'open');
   assert.equal(openOnly.visibleOpenItems.length, 2);
   assert.equal(openOnly.visibleCompletedItems.length, 0);
@@ -213,6 +228,30 @@ test('sortLists, partitionAndSortItems, and filterAndPartitionItems order and fi
   assert.equal(all.visibleOpenItems.length, 2);
   assert.equal(all.visibleCompletedItems.length, 1);
   assert.equal(all.totalCount, 3);
+});
+
+test('reorderArray shifts items cleanly with boundary safety', () => {
+  const original = ['A', 'B', 'C', 'D'];
+  assert.deepEqual(reorderArray(original, 0, 2), ['B', 'C', 'A', 'D']);
+  assert.deepEqual(reorderArray(original, 3, 0), ['D', 'A', 'B', 'C']);
+  assert.deepEqual(reorderArray(original, 1, 1), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(reorderArray(original, -1, 2), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(reorderArray(original, 0, 99), ['A', 'B', 'C', 'D']);
+
+  // Move item down sequentially
+  const step1 = reorderArray(original, 0, 1);
+  assert.deepEqual(step1, ['B', 'A', 'C', 'D']);
+  const step2 = reorderArray(step1, 1, 2);
+  assert.deepEqual(step2, ['B', 'C', 'A', 'D']);
+
+  // Construct batch update mapping for Firestore
+  const orderUpdates = step2.map((id, index) => ({ id, order: index }));
+  assert.deepEqual(orderUpdates, [
+    { id: 'B', order: 0 },
+    { id: 'C', order: 1 },
+    { id: 'A', order: 2 },
+    { id: 'D', order: 3 },
+  ]);
 });
 
 test('getDueDateStatus and formatDueDateLabel resolve overdue, today, and upcoming dynamically', () => {

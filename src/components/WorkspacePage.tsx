@@ -25,6 +25,7 @@ import {
   createList,
   deleteItem,
   deleteList,
+  reorderItems,
   renameList,
   subscribeToItems,
   subscribeToLists,
@@ -36,6 +37,7 @@ import type { TaskFilter, ThemeMode, TodoItem, TodoList } from '../types/todo';
 import {
   filterAndPartitionItems,
   getLocalDateIso,
+  reorderArray,
 } from '../utils/todoSorting';
 import {
   parseUserFriendlyError,
@@ -77,6 +79,8 @@ export function WorkspacePage() {
   // Task filter state
   const [taskFilter, setTaskFilter] = useState<TaskFilter>('all');
   const [clearingCompleted, setClearingCompleted] = useState(false);
+  const [draggingItemId, setDraggingItemId] = useState<string | null>(null);
+  const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
 
   // New item form state
   const [newItemText, setNewItemText] = useState('');
@@ -200,6 +204,7 @@ export function WorkspacePage() {
   }, [uid, activeListId, activeListPending]);
 
   const {
+    openItems,
     completedItems,
     visibleOpenItems,
     visibleCompletedItems,
@@ -339,7 +344,14 @@ export function WorkspacePage() {
     setActionError(null);
     setAddingItem(true);
     try {
-      await createItem(activeList.id, validation.value, dueValidation.value);
+      const nextOrder =
+        items.length > 0 ? Math.max(...items.map((i) => i.order ?? 0)) + 1 : 0;
+      await createItem(
+        activeList.id,
+        validation.value,
+        dueValidation.value,
+        nextOrder
+      );
       setNewItemText('');
       setNewItemDueDate('');
       announce(`Added task ${validation.value}.`);
@@ -348,6 +360,52 @@ export function WorkspacePage() {
     } finally {
       setAddingItem(false);
     }
+  };
+
+  const handleReorder = async (sourceId: string, targetId: string) => {
+    if (!activeList || sourceId === targetId) return;
+    const sourceIndex = openItems.findIndex((i) => i.id === sourceId);
+    const targetIndex = openItems.findIndex((i) => i.id === targetId);
+    if (sourceIndex === -1 || targetIndex === -1) return;
+
+    const sourceItem = openItems[sourceIndex];
+    const reorderedOpen = reorderArray(openItems, sourceIndex, targetIndex);
+
+    const orderUpdates = reorderedOpen.map((item, idx) => ({
+      id: item.id,
+      order: idx,
+    }));
+
+    // Optimistically update local items state
+    setItems((prev) => {
+      const orderMap = new Map(orderUpdates.map((u) => [u.id, u.order]));
+      return prev.map((item) =>
+        orderMap.has(item.id)
+          ? { ...item, order: orderMap.get(item.id)! }
+          : item
+      );
+    });
+
+    try {
+      await reorderItems(activeList.id, orderUpdates);
+      announce(
+        `Moved "${sourceItem.text}" to position ${targetIndex + 1} of ${
+          reorderedOpen.length
+        }.`
+      );
+    } catch (err) {
+      setActionError(
+        parseUserFriendlyError(err, 'Unable to save new task order.')
+      );
+    }
+  };
+
+  const handleMoveItem = async (itemId: string, direction: 'up' | 'down') => {
+    const currentIndex = openItems.findIndex((i) => i.id === itemId);
+    if (currentIndex === -1) return;
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (targetIndex < 0 || targetIndex >= openItems.length) return;
+    await handleReorder(itemId, openItems[targetIndex].id);
   };
 
   const handleToggleItem = async (item: TodoItem) => {
@@ -956,11 +1014,53 @@ export function WorkspacePage() {
                           data-testid="open-items-list"
                           className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
                         >
-                          {visibleOpenItems.map((item) => (
+                          {visibleOpenItems.map((item, index) => (
                             <TodoItemRow
                               key={item.id}
                               item={item}
                               todayIso={todayIso}
+                              index={index}
+                              totalCount={visibleOpenItems.length}
+                              canReorder={true}
+                              isDragging={draggingItemId === item.id}
+                              isDragOver={dragOverItemId === item.id}
+                              onDragStart={(e) => {
+                                setDraggingItemId(item.id);
+                                e.dataTransfer.effectAllowed = 'move';
+                                e.dataTransfer.setData('text/plain', item.id);
+                              }}
+                              onDragOver={(e) => {
+                                if (!draggingItemId || draggingItemId === item.id) return;
+                                e.preventDefault();
+                                e.dataTransfer.dropEffect = 'move';
+                                if (dragOverItemId !== item.id) {
+                                  setDragOverItemId(item.id);
+                                }
+                              }}
+                              onDragLeave={() => {
+                                if (dragOverItemId === item.id) {
+                                  setDragOverItemId(null);
+                                }
+                              }}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                const sourceId =
+                                  draggingItemId ||
+                                  e.dataTransfer.getData('text/plain');
+                                setDraggingItemId(null);
+                                setDragOverItemId(null);
+                                if (sourceId && sourceId !== item.id) {
+                                  void handleReorder(sourceId, item.id);
+                                }
+                              }}
+                              onDragEnd={() => {
+                                setDraggingItemId(null);
+                                setDragOverItemId(null);
+                              }}
+                              onMoveUp={() => void handleMoveItem(item.id, 'up')}
+                              onMoveDown={() =>
+                                void handleMoveItem(item.id, 'down')
+                              }
                               onToggle={handleToggleItem}
                               onEdit={handleEditItem}
                               onDelete={handleDeleteItem}
@@ -1003,11 +1103,14 @@ export function WorkspacePage() {
                             data-testid="completed-items-list"
                             className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
                           >
-                            {visibleCompletedItems.map((item) => (
+                            {visibleCompletedItems.map((item, index) => (
                               <TodoItemRow
                                 key={item.id}
                                 item={item}
                                 todayIso={todayIso}
+                                index={index}
+                                totalCount={visibleCompletedItems.length}
+                                canReorder={false}
                                 onToggle={handleToggleItem}
                                 onEdit={handleEditItem}
                                 onDelete={handleDeleteItem}

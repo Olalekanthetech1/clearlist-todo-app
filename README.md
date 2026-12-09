@@ -17,6 +17,7 @@ ClearList is a responsive, full-stack To-Do List web application with user accou
 - **Item Management**
   - Add tasks with optional calendar due dates (`YYYY-MM-DD`).
   - Dynamic local-date overdue and due-today highlights paired with warning/calendar icons.
+  - Reorder open tasks by drag-and-drop or accessible keyboard controls (`Alt+Up` / `Alt+Down` or Up/Down buttons), with sequential position persisted in Firestore.
   - Filter tasks by **All**, **Open**, and **Done** with live counts and chunked **"Clear completed"** batch deletion.
   - Edit task text and due date inline.
   - Mark tasks as done and undo completion, with completed tasks visually struck through and separated below open tasks.
