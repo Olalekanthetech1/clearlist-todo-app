@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.git/
+.env*
+!.env.example
+.aistudio/
+.playwright-cli/
+public/assets/aistudio/
+*.log
+coverage/

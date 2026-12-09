@@ -1,0 +1,6 @@
+{
+  "name": "ClearList",
+  "description": "A clean, secure To-Do List web application with user accounts, personal task lists, and real-time Cloud Firestore persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
