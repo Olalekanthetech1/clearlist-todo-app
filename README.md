@@ -30,7 +30,8 @@ ClearList is deployed on Render and is publicly accessible over HTTPS.
 
 ### List Management
 
-- Create named to-do lists.
+- Create named to-do lists with an optional description (up to 500 characters).
+- Display each list description beneath its title and edit the name and description together.
 - Rename lists inline.
 - Delete lists with an explicit confirmation dialog and cleanup of their child items.
 - View lists in a sidebar with real-time open-task counts.
@@ -62,7 +63,7 @@ ClearList is deployed on Render and is publicly accessible over HTTPS.
   `users/{uid}/lists/{listId}/items/{itemId}`.
 - Derive data paths from the authenticated Firebase user's UID.
 - Apply Firestore Security Rules that restrict list and item access to the matching authenticated owner.
-- Validate allowed document fields and value bounds.
+- Validate allowed document fields and value bounds, including optional list descriptions.
 - Protect ownership and relationship fields such as `ownerId`, `listId`, and `createdAt` from client-side modification.
 - Require server timestamps for creation and update timestamp fields.
 

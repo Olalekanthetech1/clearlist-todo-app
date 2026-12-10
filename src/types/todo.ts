@@ -10,6 +10,8 @@ export interface TodoList {
   id: string;
   ownerId: string;
   name: string;
+  /** Optional user-provided context for the list. */
+  description?: string | null;
   openCount: number;
   createdAtMs: number;
   updatedAtMs: number;

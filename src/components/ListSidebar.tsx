@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { CheckSquare, ListTodo, LogOut, Plus, X } from 'lucide-react';
 import type { ThemeMode, TodoList } from '../types/todo';
 import { useFocusTrap } from '../utils/useFocusTrap';
-import { validateListName } from '../utils/validation';
+import { LIST_DESCRIPTION_MAX_LENGTH, validateListDescription, validateListName } from '../utils/validation';
 import { ThemeToggle } from './ThemeToggle';
 
 interface ListSidebarProps {
@@ -11,7 +11,7 @@ interface ListSidebarProps {
   activeListId: string | null;
   loading: boolean;
   onSelectList: (listId: string) => void;
-  onCreateList: (name: string) => Promise<void>;
+  onCreateList: (name: string, description: string | null) => Promise<void>;
   onLogOut: () => Promise<void>;
   onThemeAnnounce?: (nextTheme: ThemeMode) => void;
   mobileOpen?: boolean;
@@ -31,7 +31,9 @@ export function ListSidebar({
   onCloseMobile,
 }: ListSidebarProps) {
   const [newListName, setNewListName] = useState('');
+  const [newListDescription, setNewListDescription] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
+  const [descriptionError, setDescriptionError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -53,11 +55,19 @@ export function ListSidebar({
       return;
     }
 
+    const descriptionValidation = validateListDescription(newListDescription);
+    if (!descriptionValidation.valid) {
+      setDescriptionError(descriptionValidation.error);
+      return;
+    }
+
     setNameError(null);
+    setDescriptionError(null);
     setCreating(true);
     try {
-      await onCreateList(validation.value);
+      await onCreateList(validation.value, descriptionValidation.value);
       setNewListName('');
+      setNewListDescription('');
       onCloseMobile?.();
     } catch (err) {
       setNameError(
@@ -141,6 +151,36 @@ export function ListSidebar({
               <span>Add</span>
             </button>
           </div>
+          <label
+            htmlFor={`${idPrefix}-new-list-description`}
+            className="block mt-3 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5"
+          >
+            Description (optional)
+          </label>
+          <textarea
+            id={`${idPrefix}-new-list-description`}
+            value={newListDescription}
+            onChange={(event) => {
+              setNewListDescription(event.target.value);
+              if (descriptionError) setDescriptionError(null);
+            }}
+            placeholder="What is this list for?"
+            rows={2}
+            maxLength={LIST_DESCRIPTION_MAX_LENGTH}
+            disabled={creating}
+            aria-invalid={Boolean(descriptionError)}
+            aria-describedby={descriptionError ? `${idPrefix}-new-list-description-error` : undefined}
+            className="w-full min-h-16 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 dark:focus:border-blue-500 resize-y"
+          />
+          {descriptionError && (
+            <p
+              id={`${idPrefix}-new-list-description-error`}
+              className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+              role="alert"
+            >
+              {descriptionError}
+            </p>
+          )}
           {nameError && (
             <p
               id={`${idPrefix}-new-list-error`}

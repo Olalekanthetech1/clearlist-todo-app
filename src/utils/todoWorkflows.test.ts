@@ -8,12 +8,14 @@ import {
   ID_MAX_LENGTH,
   ID_PATTERN,
   ITEM_TEXT_MAX_LENGTH,
+  LIST_DESCRIPTION_MAX_LENGTH,
   LIST_NAME_MAX_LENGTH,
   isValidFirestoreId,
   mapFirebaseAuthError,
   validateAuthForm,
   validateDueDate,
   validateItemText,
+  validateListDescription,
   validateListName,
 } from './validation';
 import {
@@ -36,6 +38,10 @@ test('validation constants stay synchronized with firebase-blueprint.json', () =
   assert.equal(
     LIST_NAME_MAX_LENGTH,
     blueprint.entities.TodoList.properties.name.maxLength
+  );
+  assert.equal(
+    LIST_DESCRIPTION_MAX_LENGTH,
+    blueprint.entities.TodoList.properties.description.maxLength
   );
   assert.equal(
     ITEM_TEXT_MAX_LENGTH,
@@ -98,6 +104,26 @@ test('validateListName and validateItemText trim whitespace and enforce length b
   const okItem = validateItemText('  Buy milk  ');
   assert.equal(okItem.valid, true);
   assert.equal(okItem.value, 'Buy milk');
+});
+
+test('validateListDescription is optional, trims whitespace, and enforces its length limit', () => {
+  assert.deepEqual(validateListDescription(null), {
+    valid: true,
+    value: null,
+    error: null,
+  });
+  assert.deepEqual(validateListDescription('   '), {
+    valid: true,
+    value: null,
+    error: null,
+  });
+  assert.deepEqual(validateListDescription('  Study plan  '), {
+    valid: true,
+    value: 'Study plan',
+    error: null,
+  });
+  assert.equal(validateListDescription('x'.repeat(LIST_DESCRIPTION_MAX_LENGTH)).valid, true);
+  assert.equal(validateListDescription('x'.repeat(LIST_DESCRIPTION_MAX_LENGTH + 1)).valid, false);
 });
 
 test('validateDueDate accepts null/valid calendar dates and rejects invalid dates', () => {

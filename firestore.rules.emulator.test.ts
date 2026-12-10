@@ -184,6 +184,64 @@ test('owners can create lists and tasks and edit text, due date, and category to
   await assertSucceeds(deleteDoc(doc(db, newListPath)));
 });
 
+test('list descriptions are optional, editable, bounded, and owner-scoped', async () => {
+  const aliceDb = env().authenticatedContext('alice').firestore();
+  const descriptionListPath = 'users/alice/lists/description_list';
+  const listRef = doc(aliceDb, descriptionListPath);
+
+  await assertSucceeds(
+    setDoc(listRef, {
+      ownerId: 'alice',
+      name: 'Study plan',
+      description: 'A list for organizing study sessions and coursework.',
+      openCount: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  await assertSucceeds(
+    updateDoc(listRef, {
+      description: 'A revised description for the study plan.',
+      updatedAt: serverTimestamp(),
+    })
+  );
+  assert.equal(
+    (await getDoc(listRef)).data()?.description,
+    'A revised description for the study plan.'
+  );
+
+  await assertSucceeds(
+    updateDoc(listRef, {
+      name: 'Updated study plan',
+      description: null,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  assert.equal((await getDoc(listRef)).data()?.description, null);
+
+  await assertFails(
+    updateDoc(listRef, {
+      description: 'x'.repeat(501),
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    updateDoc(listRef, {
+      description: 42,
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  const bobDb = env().authenticatedContext('bob').firestore();
+  await assertFails(
+    updateDoc(doc(bobDb, descriptionListPath), {
+      description: 'Attempted cross-user description edit',
+      updatedAt: serverTimestamp(),
+    })
+  );
+});
+
 test('owners cannot modify protected task fields or add unexpected fields', async () => {
   await seedListAndItem();
   const db = env().authenticatedContext('alice').firestore();
