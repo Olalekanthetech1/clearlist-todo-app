@@ -27,6 +27,7 @@ import {
   validateCategory,
   validateDueDate,
   validateItemText,
+  validateListDescription,
   validateListName,
 } from '../utils/validation';
 
@@ -80,6 +81,7 @@ export function subscribeToLists(
           id: docSnap.id,
           ownerId: String(data.ownerId ?? uid),
           name: String(data.name ?? ''),
+          description: typeof data.description === 'string' ? data.description : null,
           openCount: typeof data.openCount === 'number' ? data.openCount : 0,
           createdAtMs: timestampToMs(data.createdAt),
           updatedAtMs: timestampToMs(data.updatedAt),
@@ -166,11 +168,18 @@ export function subscribeToItems(
   );
 }
 
-export async function createList(rawName: string): Promise<string> {
+export async function createList(
+  rawName: string,
+  rawDescription: string | null = null
+): Promise<string> {
   const uid = requireAuthenticatedUid();
   const validation = validateListName(rawName);
   if (!validation.valid) {
     throw new Error(validation.error ?? 'Invalid list name.');
+  }
+  const descriptionValidation = validateListDescription(rawDescription);
+  if (!descriptionValidation.valid) {
+    throw new Error(descriptionValidation.error ?? 'Invalid list description.');
   }
 
   const listsPath = buildUserScopedListPath(uid);
@@ -181,6 +190,7 @@ export async function createList(rawName: string): Promise<string> {
     await setDoc(newListRef, {
       ownerId: uid,
       name: validation.value,
+      description: descriptionValidation.value,
       openCount: 0,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -193,12 +203,17 @@ export async function createList(rawName: string): Promise<string> {
 
 export async function renameList(
   listId: string,
-  rawName: string
+  rawName: string,
+  rawDescription: string | null = null
 ): Promise<void> {
   const uid = requireAuthenticatedUid();
   const validation = validateListName(rawName);
   if (!validation.valid) {
     throw new Error(validation.error ?? 'Invalid list name.');
+  }
+  const descriptionValidation = validateListDescription(rawDescription);
+  if (!descriptionValidation.valid) {
+    throw new Error(descriptionValidation.error ?? 'Invalid list description.');
   }
 
   const listPath = buildUserScopedListPath(uid, listId);
@@ -207,6 +222,7 @@ export async function renameList(
   try {
     await updateDoc(listRef, {
       name: validation.value,
+      description: descriptionValidation.value,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
