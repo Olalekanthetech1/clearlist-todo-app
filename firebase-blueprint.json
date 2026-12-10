@@ -77,6 +77,11 @@
           "maximum": 100000,
           "description": "Sequential zero-indexed sorting position of the item within its list."
         },
+        "category": {
+          "type": "string",
+          "enum": ["General", "Work", "Personal", "Shopping", "Finance", "Health"],
+          "description": "Task category tag with color-coded styling."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

@@ -16,6 +16,14 @@ export interface TodoList {
   pendingWrite?: boolean;
 }
 
+export type TaskCategory =
+  | 'General'
+  | 'Work'
+  | 'Personal'
+  | 'Shopping'
+  | 'Finance'
+  | 'Health';
+
 export interface TodoItem {
   id: string;
   ownerId: string;
@@ -24,6 +32,7 @@ export interface TodoItem {
   completed: boolean;
   dueDate: string | null;
   order: number;
+  category: TaskCategory;
   createdAtMs: number;
   updatedAtMs: number;
 }

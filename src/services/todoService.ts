@@ -24,6 +24,7 @@ import {
 } from '../utils/todoSorting';
 import {
   isValidFirestoreId,
+  validateCategory,
   validateDueDate,
   validateItemText,
   validateListName,
@@ -144,6 +145,7 @@ export function subscribeToItems(
             typeof data.order === 'number' && Number.isFinite(data.order)
               ? Math.max(0, Math.trunc(data.order))
               : 0,
+          category: validateCategory(data.category),
           createdAtMs: timestampToMs(data.createdAt),
           updatedAtMs: timestampToMs(data.updatedAt),
         };
@@ -250,7 +252,8 @@ export async function createItem(
   listId: string,
   rawText: string,
   rawDueDate: string | null = null,
-  targetOrder: number = 0
+  targetOrder: number = 0,
+  rawCategory: string | null = null
 ): Promise<string> {
   const uid = requireAuthenticatedUid();
   const validation = validateItemText(rawText);
@@ -262,6 +265,8 @@ export async function createItem(
   if (!dueDateValidation.valid) {
     throw new Error(dueDateValidation.error ?? 'Invalid due date.');
   }
+
+  const category = validateCategory(rawCategory);
 
   const safeOrder =
     Number.isFinite(targetOrder) && targetOrder >= 0
@@ -282,6 +287,7 @@ export async function createItem(
       completed: false,
       dueDate: dueDateValidation.value,
       order: safeOrder,
+      category,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -330,7 +336,8 @@ export async function updateItemDetails(
   listId: string,
   itemId: string,
   rawText: string,
-  rawDueDate: string | null
+  rawDueDate: string | null,
+  rawCategory: string | null = null
 ): Promise<void> {
   const uid = requireAuthenticatedUid();
   const validation = validateItemText(rawText);
@@ -343,11 +350,14 @@ export async function updateItemDetails(
     throw new Error(dueDateValidation.error ?? 'Invalid due date.');
   }
 
+  const category = validateCategory(rawCategory);
+
   const itemPath = buildUserScopedItemPath(uid, listId, itemId);
   try {
     await updateDoc(doc(db, itemPath), {
       text: validation.value,
       dueDate: dueDateValidation.value,
+      category,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {

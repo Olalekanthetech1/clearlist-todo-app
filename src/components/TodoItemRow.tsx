@@ -7,15 +7,43 @@ import {
   ChevronUp,
   GripVertical,
   Pencil,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
-import type { TodoItem } from '../types/todo';
+import type { TaskCategory, TodoItem } from '../types/todo';
 import {
   formatDueDateLabel,
   getDueDateStatus,
 } from '../utils/todoSorting';
-import { validateDueDate, validateItemText } from '../utils/validation';
+import { validateCategory, validateDueDate, validateItemText } from '../utils/validation';
+
+export const CATEGORY_OPTIONS: TaskCategory[] = [
+  'General',
+  'Work',
+  'Personal',
+  'Shopping',
+  'Finance',
+  'Health',
+];
+
+export function getCategoryBadgeClass(category: TaskCategory): string {
+  switch (category) {
+    case 'Work':
+      return 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border-purple-200 dark:border-purple-900';
+    case 'Personal':
+      return 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-900';
+    case 'Shopping':
+      return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900';
+    case 'Finance':
+      return 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-900';
+    case 'Health':
+      return 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-900';
+    case 'General':
+    default:
+      return 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+  }
+}
 
 interface TodoItemRowProps {
   item: TodoItem;
@@ -36,7 +64,8 @@ interface TodoItemRowProps {
   onEdit: (
     itemId: string,
     newText: string,
-    newDueDate: string | null
+    newDueDate: string | null,
+    newCategory: TaskCategory
   ) => Promise<void>;
   onDelete: (item: TodoItem) => Promise<void>;
 }
@@ -63,6 +92,7 @@ export function TodoItemRow({
   const [editing, setEditing] = useState(false);
   const [draftText, setDraftText] = useState(item.text);
   const [draftDueDate, setDraftDueDate] = useState(item.dueDate ?? '');
+  const [draftCategory, setDraftCategory] = useState<TaskCategory>(item.category ?? 'General');
   const [editError, setEditError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -94,9 +124,12 @@ export function TodoItemRow({
       return;
     }
 
+    const validatedCategory = validateCategory(draftCategory);
+
     if (
       textValidation.value === item.text &&
-      dueValidation.value === item.dueDate
+      dueValidation.value === item.dueDate &&
+      validatedCategory === item.category
     ) {
       setEditing(false);
       setEditError(null);
@@ -106,7 +139,7 @@ export function TodoItemRow({
     setBusy(true);
     setEditError(null);
     try {
-      await onEdit(item.id, textValidation.value, dueValidation.value);
+      await onEdit(item.id, textValidation.value, dueValidation.value, validatedCategory);
       setEditing(false);
     } catch (err) {
       setEditError(
@@ -148,6 +181,7 @@ export function TodoItemRow({
                   setEditing(false);
                   setDraftText(item.text);
                   setDraftDueDate(item.dueDate ?? '');
+                  setDraftCategory(item.category ?? 'General');
                   setEditError(null);
                 }
               }}
@@ -160,7 +194,24 @@ export function TodoItemRow({
                   : 'border-slate-300 dark:border-slate-700'
               }`}
             />
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <label htmlFor={`edit-category-${item.id}`} className="sr-only">
+                Task category
+              </label>
+              <select
+                id={`edit-category-${item.id}`}
+                value={draftCategory}
+                onChange={(event) => setDraftCategory(event.target.value as TaskCategory)}
+                disabled={busy}
+                className="min-h-10 px-2.5 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 dark:focus:border-blue-500"
+              >
+                {CATEGORY_OPTIONS.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
               <label htmlFor={`edit-date-${item.id}`} className="sr-only">
                 Due date for {item.text}
               </label>
@@ -214,6 +265,7 @@ export function TodoItemRow({
                   setEditing(false);
                   setDraftText(item.text);
                   setDraftDueDate(item.dueDate ?? '');
+                  setDraftCategory(item.category ?? 'General');
                   setEditError(null);
                 }}
                 className="min-h-10 px-3 py-2 inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60 whitespace-nowrap"
@@ -311,15 +363,26 @@ export function TodoItemRow({
         </button>
 
         <div className="min-w-0 flex-1 py-1">
-          <span
-            className={`block text-sm sm:text-[15px] leading-snug break-words ${
-              item.completed
-                ? 'line-through text-slate-400 dark:text-slate-500'
-                : 'text-slate-900 dark:text-slate-100 font-medium dark:font-semibold'
-            }`}
-          >
-            {item.text}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`block text-sm sm:text-[15px] leading-snug break-words ${
+                item.completed
+                  ? 'line-through text-slate-400 dark:text-slate-500'
+                  : 'text-slate-900 dark:text-slate-100 font-medium dark:font-semibold'
+              }`}
+            >
+              {item.text}
+            </span>
+
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${getCategoryBadgeClass(
+                item.category ?? 'General'
+              )}`}
+            >
+              <Tag className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+              <span>{item.category ?? 'General'}</span>
+            </span>
+          </div>
 
           {item.dueDate && (
             <div
@@ -387,6 +450,7 @@ export function TodoItemRow({
           onClick={() => {
             setDraftText(item.text);
             setDraftDueDate(item.dueDate ?? '');
+            setDraftCategory(item.category ?? 'General');
             setEditError(null);
             setEditing(true);
           }}

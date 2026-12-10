@@ -33,7 +33,7 @@ import {
   toggleItemCompleted,
   updateItemDetails,
 } from '../services/todoService';
-import type { TaskFilter, ThemeMode, TodoItem, TodoList } from '../types/todo';
+import type { TaskCategory, TaskFilter, ThemeMode, TodoItem, TodoList } from '../types/todo';
 import {
   filterAndPartitionItems,
   getLocalDateIso,
@@ -48,7 +48,7 @@ import {
 import { ConfirmDialog } from './ConfirmDialog';
 import { ListSidebar } from './ListSidebar';
 import { ThemeToggle } from './ThemeToggle';
-import { TodoItemRow } from './TodoItemRow';
+import { CATEGORY_OPTIONS, TodoItemRow } from './TodoItemRow';
 
 const FILTER_OPTIONS: { id: TaskFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -85,6 +85,7 @@ export function WorkspacePage() {
   // New item form state
   const [newItemText, setNewItemText] = useState('');
   const [newItemDueDate, setNewItemDueDate] = useState('');
+  const [newItemCategory, setNewItemCategory] = useState<TaskCategory>('General');
   const [newItemError, setNewItemError] = useState<string | null>(null);
   const [addingItem, setAddingItem] = useState(false);
 
@@ -350,10 +351,12 @@ export function WorkspacePage() {
         activeList.id,
         validation.value,
         dueValidation.value,
-        nextOrder
+        nextOrder,
+        newItemCategory
       );
       setNewItemText('');
       setNewItemDueDate('');
+      setNewItemCategory('General');
       announce(`Added task ${validation.value}.`);
     } catch (err) {
       setNewItemError(parseUserFriendlyError(err, 'Unable to add task.'));
@@ -426,12 +429,13 @@ export function WorkspacePage() {
   const handleEditItem = async (
     itemId: string,
     newText: string,
-    newDueDate: string | null
+    newDueDate: string | null,
+    newCategory: TaskCategory
   ) => {
     if (!activeList) return;
     setActionError(null);
     try {
-      await updateItemDetails(activeList.id, itemId, newText, newDueDate);
+      await updateItemDetails(activeList.id, itemId, newText, newDueDate, newCategory);
       announce(`Updated task ${newText}.`);
     } catch (err) {
       const message = parseUserFriendlyError(err, 'Unable to update task.');
@@ -841,7 +845,27 @@ export function WorkspacePage() {
                       }`}
                     />
                   </div>
-                  <div className="flex items-center gap-2.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <div className="flex-1 sm:flex-initial">
+                      <label htmlFor="new-item-category" className="sr-only">
+                        Task category
+                      </label>
+                      <select
+                        id="new-item-category"
+                        value={newItemCategory}
+                        onChange={(event) => setNewItemCategory(event.target.value as TaskCategory)}
+                        disabled={addingItem}
+                        aria-label="Task category"
+                        className="w-full sm:w-auto min-h-11 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 dark:focus:border-blue-500"
+                      >
+                        {CATEGORY_OPTIONS.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <div className="flex-1 sm:flex-initial">
                       <label htmlFor="new-item-due-date" className="sr-only">
                         Optional due date

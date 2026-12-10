@@ -1,4 +1,4 @@
-import type { AuthMode } from '../types/todo';
+import type { AuthMode, TaskCategory } from '../types/todo';
 
 // Synchronized with firebase-blueprint.json
 export const LIST_NAME_MIN_LENGTH = 1;
@@ -101,6 +101,20 @@ export function validateItemText(rawText: string): {
     };
   }
   return { valid: true, value, error: null };
+}
+
+export function validateCategory(rawCategory: string | null | undefined): TaskCategory {
+  const ALLOWED_CATEGORIES: TaskCategory[] = [
+    'General',
+    'Work',
+    'Personal',
+    'Shopping',
+    'Finance',
+    'Health',
+  ];
+  if (!rawCategory) return 'General';
+  const trimmed = rawCategory.trim() as TaskCategory;
+  return ALLOWED_CATEGORIES.includes(trimmed) ? trimmed : 'General';
 }
 
 export function validateDueDate(rawDate: string | null | undefined): {
