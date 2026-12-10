@@ -1,111 +1,194 @@
 # ClearList — Personal To-Do List Web App
 
-ClearList is a responsive, full-stack To-Do List web application with user accounts, private user-scoped lists, real-time item persistence, and strict Firestore Security Rules.
+ClearList is a responsive, full-stack to-do list web application. Users can create an account, manage private task lists, organize tasks with due dates and categories, and access their data across devices through Firebase Authentication and Cloud Firestore.
 
-## What Was Built
+## Live Application
 
-- **Authentication & Route Protection**
-  - Email and password registration (`/signup`) and sign-in (`/login`), inline password reset (`sendPasswordResetEmail`), and social sign-in with Google and GitHub (`signInWithPopup`).
-  - Persistent sessions across browser refreshes via Firebase Auth (`browserLocalPersistence`) and explicit sign-out.
-  - Protected application routes (`/` and `/lists/:listId`) that redirect signed-out visitors to `/login`.
-  - Clear inline validation and authentication error messages for empty fields, malformed emails, short passwords, wrong credentials, and duplicate accounts.
-- **List Management**
-  - Create named to-do lists.
-  - Rename existing lists inline.
-  - Delete lists with an explicit confirmation modal (and batch cleanup of child items).
-  - Real-time list sidebar showing each list's open item count.
-- **Item Management**
-  - Add tasks with optional calendar due dates (`YYYY-MM-DD`).
-  - Dynamic local-date overdue and due-today highlights paired with warning/calendar icons.
-  - Reorder open tasks by drag-and-drop or accessible keyboard controls (`Alt+Up` / `Alt+Down` or Up/Down buttons), with sequential position persisted in Firestore.
-  - Filter tasks by **All**, **Open**, and **Done** with live counts and chunked **"Clear completed"** batch deletion.
-  - Edit task text and due date inline.
-  - Mark tasks as done and undo completion, with completed tasks visually struck through and separated below open tasks.
-  - Delete individual tasks and keep per-list open counts synchronized.
-- **Accessibility, Theme & CI**
-  - Light and Dark mode (`@custom-variant dark`) synced with OS preference and persisted across sessions.
-  - Skip-to-content link, modal/drawer focus trapping and focus restoration, arrow-key tab navigation, and `aria-live="polite"` announcements.
-  - GitHub Actions CI workflow running TypeScript check, Firestore rules ESLint audit, unit/rules tests, and production build on every push and pull request.
-- **Security & Data Ownership**
-  - User-scoped Firestore hierarchy: `users/{uid}/lists/{listId}/items/{itemId}`.
-  - Every query and write derives ownership from `auth.currentUser.uid` (never from URL parameters or browser input).
-  - Restrictive `firestore.rules` enforcing `request.auth.uid == userId`, strict field allowlists, immutable `ownerId`/`listId`/`createdAt` fields, server timestamps (`request.time`), and parent-list ownership verification.
+ClearList is deployed on Render and is publicly accessible over HTTPS.
 
-## Stack & Hosting
+- **Live URL:** https://clearlist-todo-app.onrender.com
+- **Hosting provider:** Render
+- **Service:** `clearlist-todo-app`
+- **Runtime:** Docker with Node.js 24
+- **Deployment repository:** [Olalekanthetech1/clearlist-todo-app](https://github.com/Olalekanthetech1/clearlist-todo-app)
+- **Deployment branch:** `main`
+- **Automatic deployments:** Enabled for new commits pushed to `main`
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Lucide Icons
-- **Auth & Database:** Firebase Authentication (Email/Password, Password Reset, optional Google Sign-In) & Cloud Firestore (client SDK with Firestore Security Rules)
-- **Server & Hosting:** Express (`server.ts`) configured for **Render** (`render.yaml`, `.node-version`), with an optional `Dockerfile` for **Google Cloud Run** (no live public Render URL is active until deployed from GitHub)
+## Features
 
-## Local Setup Instructions
+### Authentication and Route Protection
 
-### 1. Prerequisites
+- Register and sign in with email and password.
+- Sign in with Google or GitHub.
+- Request a password reset email.
+- Maintain an authenticated session across browser refreshes using Firebase Auth persistence.
+- Sign out explicitly.
+- Protect the application routes (`/` and `/lists/:listId`) and redirect signed-out visitors to the sign-in page.
+- Display validation and authentication errors for empty fields, malformed email addresses, short passwords, incorrect credentials, and duplicate email registrations.
 
-- Node.js 24 LTS (`.node-version` pins `24` for CI/Render; Node `>=22.18.0` also works locally)
-- A Firebase project with **Cloud Firestore** and **Firebase Authentication** enabled
+> Google and GitHub sign-in require their respective providers to be enabled and configured in the Firebase Authentication console.
 
-### 2. Enable Email/Password Sign-In in Firebase Console
+### List Management
 
-1. Open the [Firebase Console](https://console.firebase.google.com/) and select your project (`steadfast-glider-x07pf` or your own project).
-2. Navigate to **Authentication → Sign-in method**.
-3. Click **Email/Password**, toggle **Enable** on, and click **Save**.
+- Create named to-do lists.
+- Rename lists inline.
+- Delete lists with an explicit confirmation dialog and cleanup of their child items.
+- View lists in a sidebar with real-time open-task counts.
 
-### 3. Install & Run Locally
+### Task Management
+
+- Add, edit, complete, reopen, and delete tasks.
+- Assign optional due dates using the `YYYY-MM-DD` format.
+- View overdue and due-today indicators based on the user's local date.
+- Assign one of six categories: **General**, **Work**, **Personal**, **Shopping**, **Finance**, or **Health**.
+- Reorder open tasks using drag-and-drop or keyboard controls (`Alt+Up` / `Alt+Down`, or the on-screen move controls).
+- Filter tasks by **All**, **Open**, and **Done**, with counts.
+- Clear completed tasks using chunked Firestore batch deletion.
+- Visually distinguish completed tasks from open tasks.
+
+### Accessibility and Appearance
+
+- Light and dark themes.
+- Use the operating system's color preference when no saved theme preference exists; save the user's explicit theme choice.
+- Skip-to-content links.
+- Focus trapping and focus restoration in dialogs and the mobile navigation drawer.
+- Keyboard navigation for task filters and authentication tabs.
+- `aria-live="polite"` announcements for relevant interface updates.
+- Text and icon indicators for due-date status, rather than relying on colour alone.
+
+### Data Ownership and Security
+
+- Store each user's data under the user-scoped Firestore hierarchy:
+  `users/{uid}/lists/{listId}/items/{itemId}`.
+- Derive data paths from the authenticated Firebase user's UID.
+- Apply Firestore Security Rules that restrict list and item access to the matching authenticated owner.
+- Validate allowed document fields and value bounds.
+- Protect ownership and relationship fields such as `ownerId`, `listId`, and `createdAt` from client-side modification.
+- Require server timestamps for creation and update timestamp fields.
+
+## Technology Stack
+
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, and Lucide Icons.
+- **Authentication:** Firebase Authentication (Email/Password, Google, and GitHub providers).
+- **Database:** Cloud Firestore with client SDK access controlled by Firestore Security Rules.
+- **Application server:** Express, serving the production frontend and exposing a health endpoint at `/api/health`.
+- **Hosting:** Render Web Service using the repository's `Dockerfile` and Node.js 24.
+
+## Local Development
+
+### Prerequisites
+
+- Node.js 24 (the repository's `.node-version` file specifies version `24`).
+- npm.
+- A Firebase project with Cloud Firestore and Firebase Authentication enabled.
+- The required sign-in providers enabled in Firebase Authentication.
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Olalekanthetech1/clearlist-todo-app.git
+cd clearlist-todo-app
+```
+
+### 2. Configure Firebase
+
+The repository includes `firebase-applet-config.json` for the configured Firebase Web app. For a different Firebase project, replace the client configuration with that project's Web app configuration and Firestore database ID.
+
+In the Firebase Console:
+
+1. Enable **Authentication** and **Cloud Firestore**.
+2. Under **Authentication → Sign-in method**, enable **Email/Password**.
+3. Enable Google and GitHub sign-in if you intend to use those options. Complete the provider-specific configuration required by Firebase.
+4. Under **Authentication → Settings → Authorized domains**, add your local development host and the deployed Render domain:
+   `clearlist-todo-app.onrender.com`.
+
+The Firebase Web SDK configuration is included in the client application. It is not a server credential; access to user data must remain protected by Firestore Security Rules. Never commit Firebase Admin SDK private keys or other server-side secrets.
+
+### 3. Install dependencies and run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-The app runs on `http://localhost:3000`.
+The development server is available at [http://localhost:3000](http://localhost:3000).
 
-### 4. Run Tests, Type-Check & Lint
+### 4. Run checks
 
 ```bash
-# Run workflow, validation, and security-rules tests
+# Application unit and Firestore rules-structure tests
 npm test
 
-# TypeScript check
+# TypeScript type-check
 npm run lint
 
-# Lint Firestore security rules
+# Lint Firestore Security Rules
 npx eslint firestore.rules
 
-# Production build
+# Create the production frontend bundle
 npm run build
 ```
 
-## Deployment to Render
+## Deployment on Render
 
-1. **Ensure Firestore Security Rules and Email/Password Auth are configured** in your Firebase project (`firebase deploy --only firestore:rules` if using Firebase CLI).
-2. **Push this repository to GitHub.**
-3. **Deploy on Render** (choose either option):
-   - **Option A — Blueprint (`render.yaml`):** In the [Render Dashboard](https://dashboard.render.com/), click **New + → Blueprint**, connect your GitHub repository, and apply `render.yaml`.
-   - **Option B — Manual Web Service:** Click **New + → Web Service**, connect your GitHub repository, and configure:
-     - **Runtime:** `Node` (`.node-version` pins Node 24) or `Docker` (`Dockerfile` uses `node:24-slim`)
-     - **Build Command:** `npm install --include=dev && npm run build`
-     - **Start Command:** `npm start`
-     - **Health Check Path:** `/api/health`
-     - **Environment Variable:** `NODE_ENV=production`
-4. **Authorize your Render domain in Firebase:** In Firebase Console → **Authentication → Settings → Authorized domains**, add `<your-service>.onrender.com`.
+The current production service is configured as a Docker-based Render Web Service.
 
-## Alternative: Deployment to Google Cloud Run
+To reproduce the deployment:
 
-1. Deploy Firestore Security Rules:
-   ```bash
-   firebase deploy --only firestore:rules
-   ```
-2. Build and deploy the containerized app to Google Cloud Run:
-   ```bash
-   gcloud run deploy clearlist \
-     --source . \
-     --region europe-west2 \
-     --allow-unauthenticated
-   ```
-   Cloud Run injects `PORT` (default `8080` in the `Dockerfile`) and serves all traffic over HTTPS. Make sure your Cloud Run domain is added to **Firebase Console → Authentication → Settings → Authorized domains**.
+1. Push the project to a GitHub repository.
+2. In the Render Dashboard, create a **New → Web Service** and connect the repository.
+3. Select the `main` branch.
+4. Select **Docker** as the runtime.
+5. Set the Dockerfile path to `./Dockerfile` and the Docker context to the repository root (`.`).
+6. Choose the required Render plan and create the service.
+7. In Firebase Authentication → Settings → Authorized domains, add the Render hostname for the service.
+8. Confirm that the service is available over HTTPS.
 
-## Known Issues & Notes
+The Dockerfile builds the Vite application and runs the Express server. Render provides the service's `PORT` environment variable; the server listens on that port.
 
-- **Email/Password Provider Requirement:** Provisioning Firebase via AI Studio configures Firestore and project credentials, while the **Email/Password** sign-in method must be enabled in the Firebase Console (`Authentication → Sign-in method → Email/Password`) before new accounts can register or sign in.
-- **Render Free Tier Cold Starts:** If hosted on Render's `free` plan, the web service spins down after 15 minutes of inactivity and may take ~30–50 seconds to respond on the first request after idle periods.
-- **Public Firebase Web Config:** `firebase-applet-config.json` contains Firebase Web SDK client identifiers (not private server secrets). Security is enforced by Firebase Authentication tokens and `firestore.rules`.
+The application exposes **GET `/api/health`** for health checks. Configure the Render service's Health Check Path as `/api/health` in the service settings.
+
+The existing production service is connected to `main` with automatic deployment enabled. New commits pushed to that branch trigger Render deployments.
+
+## Alternative Deployment: Google Cloud Run
+
+The repository also includes a Dockerfile that can be used for Google Cloud Run.
+
+1. Configure Firebase Authentication and Cloud Firestore.
+2. Deploy the Firestore Security Rules for the Firebase project.
+3. From the repository root, build and deploy the application:
+
+```bash
+gcloud run deploy clearlist \
+  --source . \
+  --region europe-west2 \
+  --allow-unauthenticated
+```
+
+4. Add the Cloud Run hostname to Firebase Authentication → Settings → Authorized domains.
+
+Cloud Run provides the `PORT` environment variable. The Express server uses it to listen for requests.
+
+## Continuous Integration
+
+GitHub Actions runs the workflow in `.github/workflows/ci.yml` on pushes and pull requests. It:
+
+1. Installs dependencies.
+2. Runs the TypeScript check.
+3. Lints the Firestore Security Rules.
+4. Runs the application unit tests and Firestore rules-structure tests.
+5. Builds the production bundle.
+
+See the [GitHub Actions runs](https://github.com/Olalekanthetech1/clearlist-todo-app/actions) for workflow results.
+
+## Testing Scope and Current Follow-ups
+
+The current `firestore.rules.test.ts` test checks important rule patterns and restrictions in the rules source. It is a structural test; it does **not** itself run authenticated and unauthenticated access attempts against the Firebase Emulator. Emulator-based authorization tests should be added to verify cross-user read/write denial and protected-field mutation at runtime.
+
+Also verify task editing when changing a due date and category together. The current update service submits task text, due date, and category in one update, while the Firestore update rules allow only specified field combinations. The rules should be aligned with the supported edit operation and covered by an authorization test.
+
+## Notes
+
+- **Firebase provider configuration:** Email/Password, Google, and GitHub sign-in must be configured in Firebase Authentication for the corresponding sign-in methods to work.
+- **Render free plan:** A free web service may spin down after inactivity and have a cold-start delay on its next request.
+- **Firebase client configuration:** `firebase-applet-config.json` contains Web SDK client configuration, not a Firebase Admin SDK private key. Firestore Security Rules, not secrecy of the client configuration, must enforce data access.
