@@ -26,6 +26,20 @@ test('list and item access remains scoped to the authenticated owner', () => {
   assert.doesNotMatch(rulesSource, /allow\s+read:\s*if\s+isSignedIn\(\)/);
 });
 
+test('list descriptions are optional and only editable list fields are allowed', () => {
+  assert.ok(
+    rulesSource.includes(
+      "data.keys().hasOnly(['ownerId', 'name', 'description', 'openCount', 'createdAt', 'updatedAt'])"
+    )
+  );
+  assert.ok(rulesSource.includes('data.description.size() <= 500'));
+  assert.ok(
+    rulesSource.includes(
+      "affectedKeys().hasOnly(['name', 'description', 'updatedAt'])"
+    )
+  );
+});
+
 test('item updates allow combinations of editable fields only', () => {
   assert.match(
     rulesSource,
@@ -53,7 +67,7 @@ test('schemas restrict document fields, validate IDs and due dates, and check pa
   assert.match(rulesSource, /function\s+isValidDueDate\(val\)/);
   assert.match(
     rulesSource,
-    /data\.keys\(\)\.hasOnly\(\['ownerId',\s*'name',\s*'openCount',\s*'createdAt',\s*'updatedAt'\]\)/
+    /data\.keys\(\)\.hasOnly\(\['ownerId',\s*'name',\s*'description',\s*'openCount',\s*'createdAt',\s*'updatedAt'\]\)/
   );
   assert.match(
     rulesSource,
