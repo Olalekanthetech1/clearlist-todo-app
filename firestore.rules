@@ -6,7 +6,6 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Reusable Hardened Primitives
     function isSignedIn() {
       return request.auth != null;
     }
@@ -44,7 +43,7 @@ service cloud.firestore {
         && data.ownerId == userId
         && data.ownerId == request.auth.uid
         && data.name is string
-        && data.name.trim().size() >= 1
+        && data.name.matches('[\\s\\S]*\\S[\\s\\S]*')
         && data.name.size() <= 100
         && data.openCount is int
         && data.openCount >= 0
@@ -66,7 +65,7 @@ service cloud.firestore {
         && data.listId.size() <= 128
         && data.listId == listId
         && data.text is string
-        && data.text.trim().size() >= 1
+        && data.text.matches('[\\s\\S]*\\S[\\s\\S]*')
         && data.text.size() <= 500
         && data.completed is bool
         && (!('dueDate' in data) || isValidDueDate(data.dueDate))
@@ -148,15 +147,8 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && parentListOwnerMatches(userId, listId)
-          && (
-            incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt']) ||
-            incoming().diff(existing()).affectedKeys().hasOnly(['dueDate', 'updatedAt']) ||
-            incoming().diff(existing()).affectedKeys().hasOnly(['text', 'dueDate', 'updatedAt']) ||
-            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
-            incoming().diff(existing()).affectedKeys().hasOnly(['order', 'updatedAt']) ||
-            incoming().diff(existing()).affectedKeys().hasOnly(['category', 'updatedAt']) ||
-            incoming().diff(existing()).affectedKeys().hasOnly(['text', 'category', 'updatedAt'])
-          );
+          && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'dueDate', 'category', 'updatedAt'])
+          && incoming().diff(existing()).affectedKeys().hasAny(['text', 'dueDate', 'category']);
 
         allow delete: if isOwner(userId)
           && isValidId(userId)

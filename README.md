@@ -71,6 +71,7 @@ ClearList is deployed on Render and is publicly accessible over HTTPS.
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, and Lucide Icons.
 - **Authentication:** Firebase Authentication (Email/Password, Google, and GitHub providers).
 - **Database:** Cloud Firestore with client SDK access controlled by Firestore Security Rules.
+- **Security testing:** Firebase Local Emulator Suite and `@firebase/rules-unit-testing`.
 - **Application server:** Express, serving the production frontend and exposing a health endpoint at `/api/health`.
 - **Hosting:** Render Web Service using the repository's `Dockerfile` and Node.js 24.
 
@@ -113,6 +114,8 @@ npm run dev
 
 The development server is available at [http://localhost:3000](http://localhost:3000).
 
+For emulator-based security tests, install Java 21 or later. The tests do not require a production Firebase credential.
+
 ### 4. Run checks
 
 ```bash
@@ -146,7 +149,7 @@ To reproduce the deployment:
 
 The Dockerfile builds the Vite application and runs the Express server. Render provides the service's `PORT` environment variable; the server listens on that port.
 
-The application exposes **GET `/api/health`** for health checks. Configure the Render service's Health Check Path as `/api/health` in the service settings.
+The application exposes **GET `/api/health`** for health checks. Configure the Render service's Health Check Path as `/api/health` in the service settings. The repository's `render.yaml` also declares this path for a future Blueprint-managed configuration.
 
 The existing production service is connected to `main` with automatic deployment enabled. New commits pushed to that branch trigger Render deployments.
 
@@ -171,21 +174,18 @@ Cloud Run provides the `PORT` environment variable. The Express server uses it t
 
 ## Continuous Integration
 
-GitHub Actions runs the workflow in `.github/workflows/ci.yml` on pushes and pull requests. It:
-
-1. Installs dependencies.
-2. Runs the TypeScript check.
-3. Lints the Firestore Security Rules.
-4. Runs the application unit tests and Firestore rules-structure tests.
-5. Builds the production bundle.
+GitHub Actions runs the workflow in `.github/workflows/ci.yml` on pushes and pull requests. It installs dependencies, sets up Node.js 24 and Java 21, runs the TypeScript check, lints the Firestore rules, executes the Firestore Emulator authorization tests, runs application unit and rules-source smoke tests, and builds the production bundle.
 
 See the [GitHub Actions runs](https://github.com/Olalekanthetech1/clearlist-todo-app/actions) for workflow results.
 
-## Testing Scope and Current Follow-ups
+## Firestore Security Test Coverage
 
-The current `firestore.rules.test.ts` test checks important rule patterns and restrictions in the rules source. It is a structural test; it does **not** itself run authenticated and unauthenticated access attempts against the Firebase Emulator. Emulator-based authorization tests should be added to verify cross-user read/write denial and protected-field mutation at runtime.
+The repository includes two complementary levels of tests:
 
-Also verify task editing when changing a due date and category together. The current update service submits task text, due date, and category in one update, while the Firestore update rules allow only specified field combinations. The rules should be aligned with the supported edit operation and covered by an authorization test.
+- `firestore.rules.test.ts` performs quick source-level smoke checks for the default-deny rule, ownership checks, field allowlists, and the task-edit allowlist.
+- `firestore.rules.emulator.test.ts` exercises the actual rules in the Firestore Emulator. It checks signed-out read denial; owner read access; cross-user read, query, update, and delete denial; valid list and task creation; combined text/due-date/category updates; completion updates; and rejection of ownership, parent-list, creation-time, and unexpected-field changes.
+
+Run the emulator tests with `npm run test:firestore`. The first run downloads the Firestore Emulator if it is not already cached. These tests use the isolated `demo-clearlist-rules` project ID and do not read or write production data. Java 21 or later is required. The rules file is configured for both the default Firestore database and the application's named database. These tests validate the rules in the local emulator; they are not a full independent penetration test or verification of every possible production configuration.
 
 ## Notes
 

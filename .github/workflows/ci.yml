@@ -16,6 +16,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: '.node-version'
+          cache: 'npm'
+
+      - name: Set up Java for the Firestore Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
 
       - name: Install dependencies
         run: npm install --include=dev
@@ -26,7 +33,10 @@ jobs:
       - name: Lint Firestore Security Rules
         run: npx eslint firestore.rules
 
-      - name: Run unit and security rules tests
+      - name: Run Firestore Security Rules Emulator tests
+        run: npm run test:firestore
+
+      - name: Run application unit and rules-source smoke tests
         run: npm test
 
       - name: Build production bundle
