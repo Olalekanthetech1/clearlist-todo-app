@@ -3,6 +3,7 @@ import type { AuthMode, TaskCategory } from '../types/todo';
 // Synchronized with firebase-blueprint.json
 export const LIST_NAME_MIN_LENGTH = 1;
 export const LIST_NAME_MAX_LENGTH = 100;
+export const LIST_DESCRIPTION_MAX_LENGTH = 500;
 export const ITEM_TEXT_MIN_LENGTH = 1;
 export const ITEM_TEXT_MAX_LENGTH = 500;
 export const DUE_DATE_LENGTH = 10;
@@ -78,6 +79,20 @@ export function validateListName(rawName: string): {
     };
   }
   return { valid: true, value, error: null };
+}
+
+export function validateListDescription(
+  rawDescription: string | null | undefined
+): { valid: boolean; value: string | null; error: string | null } {
+  const value = typeof rawDescription === 'string' ? rawDescription.trim() : '';
+  if (value.length > LIST_DESCRIPTION_MAX_LENGTH) {
+    return {
+      valid: false,
+      value,
+      error: `List description must be ${LIST_DESCRIPTION_MAX_LENGTH} characters or fewer.`,
+    };
+  }
+  return { valid: true, value: value || null, error: null };
 }
 
 export function validateItemText(rawText: string): {
