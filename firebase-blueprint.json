@@ -18,6 +18,11 @@
           "maxLength": 100,
           "description": "Display name of the to-do list."
         },
+        "description": {
+          "type": ["string", "null"],
+          "maxLength": 500,
+          "description": "Optional user-provided context for the list; null when no description is set."
+        },
         "openCount": {
           "type": "integer",
           "description": "Count of open (uncompleted) items in this list."
