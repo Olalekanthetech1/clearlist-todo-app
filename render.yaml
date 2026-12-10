@@ -1,11 +1,10 @@
 services:
   - type: web
-    name: clearlist
-    runtime: node
+    name: clearlist-todo-app
+    runtime: docker
     plan: free
-    buildCommand: npm install --include=dev && npm run build
-    startCommand: npm start
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/health
-    envVars:
-      - key: NODE_ENV
-        value: production
+    autoDeployTrigger: commit
