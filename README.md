@@ -81,6 +81,7 @@ ClearList is deployed on Render and is publicly accessible over HTTPS.
 
 - Node.js 24 (the repository's `.node-version` file specifies version `24`).
 - npm.
+- Java 21 or later for the Firestore Emulator security tests.
 - A Firebase project with Cloud Firestore and Firebase Authentication enabled.
 - The required sign-in providers enabled in Firebase Authentication.
 
@@ -119,8 +120,11 @@ For emulator-based security tests, install Java 21 or later. The tests do not re
 ### 4. Run checks
 
 ```bash
-# Application unit and Firestore rules-structure tests
+# Application unit tests and rules-source smoke tests
 npm test
+
+# Real Firestore Security Rules tests in a local emulator
+npm run test:firestore
 
 # TypeScript type-check
 npm run lint
