@@ -40,9 +40,11 @@ import {
   reorderArray,
 } from '../utils/todoSorting';
 import {
+  LIST_DESCRIPTION_MAX_LENGTH,
   parseUserFriendlyError,
   validateDueDate,
   validateItemText,
+  validateListDescription,
   validateListName,
 } from '../utils/validation';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -91,12 +93,14 @@ export function WorkspacePage() {
 
   // First-list empty state quick creation form
   const [firstListName, setFirstListName] = useState('');
+  const [firstListDescription, setFirstListDescription] = useState('');
   const [firstListError, setFirstListError] = useState<string | null>(null);
   const [creatingFirstList, setCreatingFirstList] = useState(false);
 
   // List rename state
   const [renamingList, setRenamingList] = useState(false);
   const [renameDraft, setRenameDraft] = useState('');
+  const [renameDescriptionDraft, setRenameDescriptionDraft] = useState('');
   const [renameError, setRenameError] = useState<string | null>(null);
   const [savingRename, setSavingRename] = useState(false);
 
@@ -237,10 +241,10 @@ export function WorkspacePage() {
     navigate(`/lists/${listId}`);
   };
 
-  const handleCreateList = async (name: string) => {
+  const handleCreateList = async (name: string, description: string | null = null) => {
     setActionError(null);
     try {
-      const createdId = await createList(name);
+      const createdId = await createList(name, description);
       navigate(`/lists/${createdId}`);
       announce(`Created list ${name}.`);
     } catch (err) {
@@ -258,11 +262,18 @@ export function WorkspacePage() {
       return;
     }
 
+    const descriptionValidation = validateListDescription(firstListDescription);
+    if (!descriptionValidation.valid) {
+      setFirstListError(descriptionValidation.error);
+      return;
+    }
+
     setFirstListError(null);
     setCreatingFirstList(true);
     try {
-      await handleCreateList(validation.value);
+      await handleCreateList(validation.value, descriptionValidation.value);
       setFirstListName('');
+      setFirstListDescription('');
     } catch (err) {
       setFirstListError(
         err instanceof Error ? err.message : 'Unable to create list.'
@@ -280,7 +291,17 @@ export function WorkspacePage() {
       setRenameError(validation.error);
       return;
     }
-    if (validation.value === activeList.name) {
+    const descriptionValidation = validateListDescription(renameDescriptionDraft);
+    if (!descriptionValidation.valid) {
+      setRenameError(descriptionValidation.error);
+      return;
+    }
+
+    const currentDescription = activeList.description?.trim() || null;
+    if (
+      validation.value === activeList.name &&
+      descriptionValidation.value === currentDescription
+    ) {
       setRenamingList(false);
       setRenameError(null);
       return;
@@ -290,11 +311,11 @@ export function WorkspacePage() {
     setRenameError(null);
     setActionError(null);
     try {
-      await renameList(activeList.id, validation.value);
+      await renameList(activeList.id, validation.value, descriptionValidation.value);
       setRenamingList(false);
-      announce(`Renamed list to ${validation.value}.`);
+      announce(`Updated list ${validation.value}.`);
     } catch (err) {
-      setRenameError(parseUserFriendlyError(err, 'Unable to rename list.'));
+      setRenameError(parseUserFriendlyError(err, 'Unable to update list.'));
     } finally {
       setSavingRename(false);
     }
@@ -680,6 +701,30 @@ export function WorkspacePage() {
                     </span>
                   </button>
                 </div>
+                <div className="mt-3">
+                  <label
+                    htmlFor="first-list-description"
+                    className="block text-sm font-medium text-slate-800 dark:text-slate-200 mb-1.5"
+                  >
+                    Description (optional)
+                  </label>
+                  <textarea
+                    id="first-list-description"
+                    value={firstListDescription}
+                    onChange={(event) => {
+                      setFirstListDescription(event.target.value);
+                      if (firstListError) setFirstListError(null);
+                    }}
+                    placeholder="What is this list for?"
+                    rows={3}
+                    maxLength={LIST_DESCRIPTION_MAX_LENGTH}
+                    disabled={creatingFirstList}
+                    className="w-full min-h-20 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 dark:focus:border-blue-500 resize-y"
+                  />
+                  <p className="mt-1 text-right text-xs text-slate-400 dark:text-slate-500">
+                    {firstListDescription.length}/{LIST_DESCRIPTION_MAX_LENGTH}
+                  </p>
+                </div>
                 {firstListError && (
                   <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
                     {firstListError}
@@ -762,6 +807,30 @@ export function WorkspacePage() {
                           <span>Cancel</span>
                         </button>
                       </div>
+                      <div className="w-full">
+                        <label
+                          htmlFor="rename-list-description"
+                          className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+                        >
+                          Description (optional)
+                        </label>
+                        <textarea
+                          id="rename-list-description"
+                          value={renameDescriptionDraft}
+                          onChange={(event) => {
+                            setRenameDescriptionDraft(event.target.value);
+                            if (renameError) setRenameError(null);
+                          }}
+                          rows={3}
+                          maxLength={LIST_DESCRIPTION_MAX_LENGTH}
+                          disabled={savingRename}
+                          placeholder="What is this list for?"
+                          className="w-full max-w-xl min-h-20 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 dark:focus:border-blue-500 resize-y"
+                        />
+                        <p className="mt-1 max-w-xl text-right text-xs text-slate-400 dark:text-slate-500">
+                          {renameDescriptionDraft.length}/{LIST_DESCRIPTION_MAX_LENGTH}
+                        </p>
+                      </div>
                       {renameError && (
                         <p className="text-xs font-medium text-red-600 dark:text-red-400">
                           {renameError}
@@ -773,6 +842,11 @@ export function WorkspacePage() {
                       <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 break-words">
                         {activeList.name}
                       </h1>
+                      {activeList.description && (
+                        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 whitespace-pre-wrap break-words">
+                          {activeList.description}
+                        </p>
+                      )}
                       <div className="mt-1.5 flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                         <span className="font-mono tabular-nums text-slate-700 dark:text-slate-300">
                           {itemsLoading ? activeList.openCount : openCount} open
@@ -792,6 +866,7 @@ export function WorkspacePage() {
                       type="button"
                       onClick={() => {
                         setRenameDraft(activeList.name);
+                        setRenameDescriptionDraft(activeList.description ?? '');
                         setRenameError(null);
                         setRenamingList(true);
                       }}
