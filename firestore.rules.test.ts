@@ -35,6 +35,14 @@ test('item updates allow combinations of editable fields only', () => {
     rulesSource,
     /affectedKeys\(\)\.hasAny\(\['text',\s*'dueDate',\s*'category'\]\)/
   );
+  assert.match(
+    rulesSource,
+    /affectedKeys\(\)\.hasOnly\(\['completed',\s*'updatedAt'\]\)/
+  );
+  assert.match(
+    rulesSource,
+    /affectedKeys\(\)\.hasOnly\(\['order',\s*'updatedAt'\]\)/
+  );
   assert.match(rulesSource, /incoming\(\)\.ownerId\s*==\s*existing\(\)\.ownerId/);
   assert.match(rulesSource, /incoming\(\)\.listId\s*==\s*existing\(\)\.listId/);
   assert.match(rulesSource, /incoming\(\)\.createdAt\s*==\s*existing\(\)\.createdAt/);

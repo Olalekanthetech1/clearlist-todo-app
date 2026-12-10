@@ -183,7 +183,7 @@ See the [GitHub Actions runs](https://github.com/Olalekanthetech1/clearlist-todo
 The repository includes two complementary levels of tests:
 
 - `firestore.rules.test.ts` performs quick source-level smoke checks for the default-deny rule, ownership checks, field allowlists, and the task-edit allowlist.
-- `firestore.rules.emulator.test.ts` exercises the actual rules in the Firestore Emulator. It checks signed-out read denial; owner read access; cross-user read, query, update, and delete denial; valid list and task creation; combined text/due-date/category updates; completion updates; and rejection of ownership, parent-list, creation-time, and unexpected-field changes.
+- `firestore.rules.emulator.test.ts` exercises the actual rules in the Firestore Emulator. It checks signed-out read denial; owner read access; cross-user read, query, update, and delete denial; valid list and task creation; combined text/due-date/category updates; completion and reordering updates; and rejection of ownership, parent-list, creation-time, and unexpected-field changes.
 
 Run the emulator tests with `npm run test:firestore`. The first run downloads the Firestore Emulator if it is not already cached. These tests use the isolated `demo-clearlist-rules` project ID and do not read or write production data. Java 21 or later is required. The rules file is configured for both the default Firestore database and the application's named database. These tests validate the rules in the local emulator; they are not a full independent penetration test or verification of every possible production configuration.
 

@@ -147,8 +147,14 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && parentListOwnerMatches(userId, listId)
-          && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'dueDate', 'category', 'updatedAt'])
-          && incoming().diff(existing()).affectedKeys().hasAny(['text', 'dueDate', 'category']);
+          && (
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['text', 'dueDate', 'category', 'updatedAt'])
+              && incoming().diff(existing()).affectedKeys().hasAny(['text', 'dueDate', 'category'])
+            ) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['order', 'updatedAt'])
+          );
 
         allow delete: if isOwner(userId)
           && isValidId(userId)

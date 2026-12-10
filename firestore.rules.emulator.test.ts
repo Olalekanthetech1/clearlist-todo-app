@@ -174,6 +174,12 @@ test('owners can create lists and tasks and edit text, due date, and category to
       updatedAt: serverTimestamp(),
     })
   );
+  await assertSucceeds(
+    updateDoc(doc(db, newItemPath), {
+      order: 1,
+      updatedAt: serverTimestamp(),
+    })
+  );
   await assertSucceeds(deleteDoc(doc(db, newItemPath)));
   await assertSucceeds(deleteDoc(doc(db, newListPath)));
 });
